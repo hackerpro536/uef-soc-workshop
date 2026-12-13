@@ -1,0 +1,62 @@
+# Lab SOC cho buổi chia sẻ "Next-Gen SOC: Building Skills with Wazuh & AI".
+# Tệp này được setup.sh chép vào wazuh-docker/single-node/ và Docker Compose tự gộp với docker-compose.yml gốc của Wazuh.
+services:
+  wazuh.manager:
+    volumes:
+      - suricata_logs:/var/log/suricata:ro      # eve.json của Suricata
+      - ai_out:/var/log/ai-triage:ro            # kết quả tóm tắt của AI
+
+  # Máy nạn nhân: một web giả lập và dịch vụ SSH. Không chứa lỗ hổng thật.
+  victim:
+    build: ./lab/victim
+    hostname: victim
+    restart: unless-stopped
+
+  # IDS: dùng chung network namespace với victim nên thấy toàn bộ lưu lượng đến victim.
+  suricata:
+    image: jasonish/suricata:latest
+    restart: unless-stopped
+    network_mode: "service:victim"
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    depends_on: [victim]
+    # -k none: bỏ kiểm tra checksum, cần thiết với card mạng ảo của Docker
+    # Tệp luật phải nằm NGOÀI /etc/suricata: script khởi động của image chown cả thư mục đó,
+    # gặp tệp gắn chỉ-đọc thì lỗi và container khởi động lại liên tục.
+    command: -i eth0 -k none -S /opt/lab/local.rules
+    volumes:
+      - ./lab/suricata/local.rules:/opt/lab/local.rules:ro
+      - suricata_logs:/var/log/suricata
+
+  # Lớp AI: đọc cảnh báo của Wazuh, gom theo IP nguồn, gọi LLM, ghi tóm tắt để Wazuh hiển thị lại.
+  ai-enricher:
+    image: python:3.12-slim
+    restart: unless-stopped
+    depends_on: [wazuh.manager]
+    command: python -u /app/enricher.py
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-mock}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - LLM_FALLBACK_MODELS=${LLM_FALLBACK_MODELS:-}
+      - LLM_RETRIES=${LLM_RETRIES:-3}
+      - LLM_RETRY_WAIT=${LLM_RETRY_WAIT:-4}
+      - SANITIZE=${SANITIZE:-1}
+      - OUTPUT_LANGUAGE=${OUTPUT_LANGUAGE:-Vietnamese}
+      - QUIET_SECONDS=${QUIET_SECONDS:-10}
+      - MAX_WINDOW_SECONDS=${MAX_WINDOW_SECONDS:-45}
+    volumes:
+      - ./lab/ai:/app:ro
+      - wazuh_logs:/wazuh-logs:ro
+      - ai_out:/out
+
+  # Máy tấn công: chỉ chạy khi gọi "docker compose run --rm attacker <giai đoạn>".
+  attacker:
+    build: ./lab/attacker
+    profiles: ["attack"]
+    environment:
+      - TARGET=victim
+
+volumes:
+  suricata_logs:
+  ai_out:

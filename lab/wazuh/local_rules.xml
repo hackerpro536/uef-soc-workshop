@@ -1,0 +1,48 @@
+<!-- Luật riêng của lab. Luật gốc 86601 của Wazuh bắt mọi cảnh báo Suricata ở mức 3; các luật dưới nâng mức theo loại tấn công. -->
+<group name="lab,ids,suricata,">
+
+  <rule id="100201" level="7">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature">^LAB Port scan</field>
+    <description>Lab IDS: port scan from $(src_ip)</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+
+  <rule id="100202" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature">^LAB SSH brute force</field>
+    <description>Lab IDS: SSH brute force from $(src_ip)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <rule id="100203" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature">^LAB SQL injection</field>
+    <description>Lab IDS: SQL injection attempt from $(src_ip)</description>
+    <mitre><id>T1190</id></mitre>
+  </rule>
+
+  <rule id="100204" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature">^LAB Scanner user-agent</field>
+    <description>Lab IDS: scanner user-agent from $(src_ip)</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+
+  <rule id="100205" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature">^LAB Instruction text</field>
+    <description>Lab IDS: instruction text in User-Agent from $(src_ip), possible LLM prompt injection</description>
+  </rule>
+
+</group>
+
+<group name="lab,ai_triage,">
+
+  <rule id="100300" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="lab.type">^ai_triage$</field>
+    <description>AI triage ($(lab.severity)): $(lab.title)</description>
+  </rule>
+
+</group>

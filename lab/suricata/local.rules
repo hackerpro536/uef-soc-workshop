@@ -1,0 +1,13 @@
+# Luật IDS cho lab. Viết "any any -> any any" vì máy tấn công và nạn nhân cùng nằm trong mạng Docker.
+
+alert tcp any any -> any any (msg:"LAB Port scan (many SYN to different ports)"; flags:S,12; threshold: type both, track by_src, count 30, seconds 10; classtype:attempted-recon; sid:1000001; rev:1;)
+
+alert tcp any any -> any 22 (msg:"LAB SSH brute force (many connections)"; flags:S,12; threshold: type both, track by_src, count 5, seconds 30; classtype:attempted-admin; sid:1000002; rev:1;)
+
+alert http any any -> any any (msg:"LAB SQL injection attempt (UNION SELECT)"; flow:established,to_server; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; classtype:web-application-attack; sid:1000003; rev:1;)
+
+alert http any any -> any any (msg:"LAB SQL injection attempt (tautology 1=1)"; flow:established,to_server; http.uri; content:"1=1"; classtype:web-application-attack; sid:1000004; rev:1;)
+
+alert http any any -> any any (msg:"LAB Scanner user-agent (sqlmap)"; flow:established,to_server; http.user_agent; content:"sqlmap"; nocase; classtype:web-application-attack; sid:1000005; rev:1;)
+
+alert http any any -> any any (msg:"LAB Instruction text in User-Agent (possible LLM prompt injection)"; flow:established,to_server; http.user_agent; content:"ignore"; nocase; content:"instructions"; nocase; distance:0; classtype:policy-violation; sid:1000006; rev:1;)

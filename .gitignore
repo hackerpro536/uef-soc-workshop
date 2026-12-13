@@ -1,0 +1,14 @@
+# Bản sao wazuh-docker do setup.sh tải về. Bên trong có tệp .env chứa khóa API,
+# chứng chỉ và khóa riêng của Wazuh, cùng dữ liệu chạy lab. KHÔNG đưa lên repo.
+wazuh-docker/
+
+# Mọi tệp .env (giữ lại .env.example làm mẫu)
+.env
+.env.*
+!.env.example
+
+# Tệp sinh ra khi chạy
+__pycache__/
+*.pyc
+*.bak
+.DS_Store
